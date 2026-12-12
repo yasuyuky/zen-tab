@@ -25,19 +25,24 @@ test("rejects a missing helper or inconsistent tab snapshot", () => {
   assert.throws(() => parseDiaTabs([...snapshot.slice(0, 4), []]));
 });
 
-test("searches share a snapshot until a native action changes tabs", async () => {
+test("closing a tab hides it immediately without fetching another snapshot", async () => {
   const messages = [];
+  const close = Promise.withResolvers();
   const client = createDiaClient(async message => {
     messages.push(message);
+    if (message.action === "close") return close.promise;
     return message.action === "list" ? snapshot : true;
   });
   await Promise.all([client.list(), client.list()]);
-  await client.act("close", ["one"]);
-  await client.list();
+  const closing = client.act("close", ["one"]);
+  assert.deepEqual((await client.list()).map(tab => tab.id), ["two"]);
+  close.resolve(true);
+  await closing;
+  assert.deepEqual((await client.list()).map(tab => tab.id), ["two"]);
   await client.act("focus", ["two"]);
   assert.deepEqual(messages, [
     { action: "list" }, { action: "close", ids: ["one"] },
-    { action: "list" }, { action: "focus", ids: ["two"] },
+    { action: "focus", ids: ["two"] },
   ]);
 });
 
