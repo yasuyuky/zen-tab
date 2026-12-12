@@ -1,6 +1,7 @@
 import type browser from "webextension-polyfill";
 
 export type TabInfo = (browser.Tabs.Tab | browser.History.HistoryItem) & {
+  dia?: boolean;
   id?: number | string;
   windowId?: number;
   title?: string;
