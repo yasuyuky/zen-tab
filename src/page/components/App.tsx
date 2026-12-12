@@ -32,9 +32,14 @@ export const App: React.FC = () => {
     tabGroups,
     searchMode,
     showFavicon,
+    diaUnavailable,
+    enableDia,
+    requestId,
     availableModes,
     isTransitioning,
   } = useAppSelector((state: RootState) => state.tabs);
+  const loadingDia = Boolean(enableDia && requestId &&
+    (searchMode === "normal" || searchMode === "pinned"));
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const flattenedTabs = useMemo(() => {
@@ -160,6 +165,7 @@ export const App: React.FC = () => {
 
       if (e.key === "Enter") {
         e.preventDefault();
+        if (loadingDia) return;
         const len = flattenedTabs.length;
 
         if ((len === 0 || selectedIndex === null) && searchQuery) {
@@ -182,7 +188,7 @@ export const App: React.FC = () => {
         }
       }
     },
-    [flattenedTabs, selectedIndex, availableModes, toggleSearchMode]
+    [flattenedTabs, selectedIndex, availableModes, toggleSearchMode, loadingDia, searchQuery, searchMode]
   );
 
   useEffect(() => {
@@ -240,6 +246,12 @@ export const App: React.FC = () => {
         </SearchInner>
       </SearchContainer>
       <ScrollContainer>
+        {loadingDia && !tabGroups.length && (
+          <p role="status">Reading Dia tabs… Check for a macOS Automation prompt for Node.</p>
+        )}
+        {!loadingDia && diaUnavailable && (
+          <p role="status">Dia helper unavailable. Showing browser API tabs only.</p>
+        )}
         <TabGroupsContainer>
           {tabGroups.map((group) => (
             <TabGroup

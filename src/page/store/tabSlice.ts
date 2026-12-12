@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { TabInfo, TabGroup as ITabGroup, Mode, SearchMode } from "../types";
 import { loadSettings } from "../../utils";
+import { dia } from "../diaClient";
 import browser from "webextension-polyfill";
 
 interface TabState {
@@ -11,6 +12,9 @@ interface TabState {
   showFavicon: boolean;
   availableModes: Mode[];
   isTransitioning: boolean;
+  requestId?: string;
+  diaUnavailable?: boolean;
+  enableDia?: boolean;
 }
 
 const modes: Mode[] = [
@@ -69,10 +73,10 @@ const groupTabs = (
   searchQuery: string,
   searchMode: SearchMode
 ): ITabGroup[] => {
-  const grouping: Record<string, TabInfo[]> = {};
+  const grouping: Record<string, TabInfo[]> = Object.create(null);
 
   items.forEach((item) => {
-    if (!item.url || !item.title) return;
+    if ((!item.url && !item.dia) || !item.title) return;
 
     if (searchQuery && !matchesSearch(item, searchQuery)) return;
 
@@ -81,8 +85,9 @@ const groupTabs = (
       const visitDate = new Date(item.lastVisitTime || Date.now());
       groupKey = formatDate(visitDate);
     } else {
-      const url = new URL(item.url);
-      groupKey = url.hostname;
+      groupKey = item.url && URL.canParse(item.url)
+        ? new URL(item.url).hostname || "Other"
+        : "Other";
     }
 
     if (!grouping[groupKey]) {
@@ -125,12 +130,7 @@ export const updateTabs = createAsyncThunk(
     const state = getState() as { tabs: TabState };
     const { searchQuery, searchMode } = state.tabs;
 
-    const [currentTab] = await browser.tabs.query({
-      active: true,
-      currentWindow: true,
-    });
-    const allTabs = await browser.tabs.query({});
-
+    let diaUnavailable = false;
     let items: TabInfo[] = [];
 
     if (searchMode === "history") {
@@ -143,7 +143,19 @@ export const updateTabs = createAsyncThunk(
         items = historyItems;
       }
     } else {
-      items = allTabs.filter((tab) => tab.id !== currentTab.id);
+      const { enableDia } = await browser.storage.local.get({ enableDia: false });
+      if (enableDia && searchMode !== "audible") {
+        try {
+          items = await dia.list();
+        } catch {
+          diaUnavailable = true;
+        }
+      }
+      if (!enableDia || diaUnavailable || searchMode === "audible") {
+        const current = await browser.tabs.getCurrent();
+        const allTabs = await browser.tabs.query({});
+        items = allTabs.filter(tab => tab.id !== current?.id);
+      }
 
       // Apply mode-specific filters
       switch (searchMode) {
@@ -159,7 +171,7 @@ export const updateTabs = createAsyncThunk(
       }
     }
 
-    return groupTabs(items, searchQuery, searchMode);
+    return { groups: groupTabs(items, searchQuery, searchMode), diaUnavailable };
   }
 );
 
@@ -186,13 +198,23 @@ const tabSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(loadInitialSettings.fulfilled, (state, action) => {
+        state.enableDia = action.payload.enableDia;
         state.showFavicon = action.payload.showFavicon;
         state.availableModes = action.payload.enableHistorySearch
           ? modes
           : modes.filter((m) => m.id !== "history");
       })
+      .addCase(updateTabs.pending, (state, action) => {
+        state.requestId = action.meta.requestId;
+      })
+      .addCase(updateTabs.rejected, (state, action) => {
+        if (state.requestId === action.meta.requestId) state.requestId = undefined;
+      })
       .addCase(updateTabs.fulfilled, (state, action) => {
-        state.tabGroups = action.payload;
+        if (state.requestId !== action.meta.requestId) return;
+        state.requestId = undefined;
+        state.tabGroups = action.payload.groups;
+        state.diaUnavailable = action.payload.diaUnavailable;
         state.selectedIndex = null;
       });
   },
