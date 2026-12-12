@@ -21,6 +21,7 @@ import {
   updateTabs,
 } from "../store/tabSlice";
 import { RootState } from "../store";
+import { dia } from "../diaClient";
 import browser from "webextension-polyfill";
 
 
@@ -52,7 +53,21 @@ export const App: React.FC = () => {
     return typeof tab.id === "number" && typeof tab.windowId === "number";
   };
 
+  const runDiaAction = async (action: "focus" | "close", tabs: TabInfo[]) => {
+    try {
+      await dia.act(action, tabs.map(tab => String(tab.id)));
+      if (action === "focus") {
+        window.close();
+        return;
+      }
+    } catch {
+      window.alert("Dia could not complete the action. Refreshing tabs.");
+    }
+    dispatch(updateTabs());
+  };
+
   const handleSelectTab = async (tab: TabInfo) => {
+    if (tab.dia) return runDiaAction("focus", [tab]);
     if (searchMode === "history") {
       if (tab.url) {
         await browser.tabs.create({ url: tab.url });
@@ -66,6 +81,7 @@ export const App: React.FC = () => {
   };
 
   const handleCloseTab = async (tab: TabInfo) => {
+    if (tab.dia) return runDiaAction("close", [tab]);
     if (searchMode === "history" && tab.url) {
       await browser.history.deleteUrl({ url: tab.url });
     } else if (isBrowserTab(tab)) {
@@ -75,6 +91,9 @@ export const App: React.FC = () => {
   };
 
   const handleCloseGroup = async (group: ITabGroup) => {
+    if (group.tabs[0]?.dia) {
+      return runDiaAction("close", group.tabs.filter(tab => !tab.pinned));
+    }
     const promises = group.tabs.map((tab) => {
       if (searchMode === "history" && tab.url) {
         return browser.history.deleteUrl({ url: tab.url });
