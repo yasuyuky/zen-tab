@@ -25,6 +25,35 @@ test("rejects a missing helper or inconsistent tab snapshot", () => {
   assert.throws(() => parseDiaTabs([...snapshot.slice(0, 4), []]));
 });
 
+test("searches share a snapshot until a native action changes tabs", async () => {
+  const messages = [];
+  const client = createDiaClient(async message => {
+    messages.push(message);
+    return message.action === "list" ? snapshot : true;
+  });
+  await Promise.all([client.list(), client.list()]);
+  await client.act("close", ["one"]);
+  await client.list();
+  await client.act("focus", ["two"]);
+  assert.deepEqual(messages, [
+    { action: "list" }, { action: "close", ids: ["one"] },
+    { action: "list" }, { action: "focus", ids: ["two"] },
+  ]);
+});
+
+test("a failed close also refreshes the list in case of partial success", async () => {
+  let lists = 0;
+  const client = createDiaClient(async ({ action }) => {
+    if (action !== "list") return null;
+    lists++;
+    return snapshot;
+  });
+  await client.list();
+  await assert.rejects(client.act("close", ["one"]));
+  await client.list();
+  assert.equal(lists, 2);
+});
+
 test("an unloaded tab without a URL remains selectable by ID", () => {
   const [tab] = parseDiaTabs([
     "zen", ["zen", "empty"], ["Zen Tab", null], [null, null], [false, false],
