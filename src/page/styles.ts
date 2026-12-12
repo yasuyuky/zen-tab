@@ -127,6 +127,15 @@ export const DiaHint = styled.span`
   }
 `;
 
+export const DiaNotice = styled.p`
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--hover-bg);
+  font-size: 13px;
+  line-height: 1.5;
+`;
+
 export const TabGroupsContainer = styled.div`
   max-width: 800px;
   margin: 0 auto;

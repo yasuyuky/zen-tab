@@ -6,6 +6,7 @@ import {
   GlobalStyle,
   DiaLoading,
   DiaHint,
+  DiaNotice,
   SearchContainer,
   SearchInner,
   SearchInput,
@@ -275,10 +276,12 @@ export const App: React.FC = () => {
             </DiaHint>
           </DiaLoading>
         )}
-        {!loadingDia && diaUnavailable && (
-          <p role="status">Dia helper unavailable. Showing browser API tabs only.</p>
-        )}
         <TabGroupsContainer>
+          {!loadingDia && diaUnavailable && (
+            <DiaNotice role="status">
+              Couldn’t connect to the Dia helper. Some tabs may be missing.
+            </DiaNotice>
+          )}
           {tabGroups.map((group) => (
             <TabGroup
               key={group.title}
