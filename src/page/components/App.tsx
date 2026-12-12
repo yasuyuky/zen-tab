@@ -4,6 +4,8 @@ import { TabGroup } from "./TabGroup";
 import { TabInfo, TabGroup as ITabGroup } from "../types";
 import {
   GlobalStyle,
+  DiaLoading,
+  DiaHint,
   SearchContainer,
   SearchInner,
   SearchInput,
@@ -266,7 +268,12 @@ export const App: React.FC = () => {
       </SearchContainer>
       <ScrollContainer>
         {loadingDia && !tabGroups.length && (
-          <p role="status">Reading Dia tabs… Check for a macOS Automation prompt for Node.</p>
+          <DiaLoading role="status">
+            Loading Dia tabs…
+            <DiaHint>
+              If macOS asks whether Node can control Dia, choose Allow to load all tabs.
+            </DiaHint>
+          </DiaLoading>
         )}
         {!loadingDia && diaUnavailable && (
           <p role="status">Dia helper unavailable. Showing browser API tabs only.</p>

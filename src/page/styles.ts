@@ -1,4 +1,4 @@
-import styled, { createGlobalStyle } from "styled-components";
+import styled, { createGlobalStyle, keyframes } from "styled-components";
 
 export const GlobalStyle = createGlobalStyle`
   :root {
@@ -74,6 +74,57 @@ export const ScrollContainer = styled.div`
   left: 0;
   right: 0;
   overflow-y: auto;
+`;
+
+const appear = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+
+const spin = keyframes`
+  to { transform: rotate(1turn); }
+`;
+
+export const DiaLoading = styled.div`
+  min-height: 85%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 0 20px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  animation: ${appear} 160ms 200ms backwards;
+
+  &::before {
+    content: "";
+    width: 28px;
+    height: 28px;
+    margin-bottom: 6px;
+    border: 3px solid color-mix(in srgb, var(--accent-color) 18%, transparent);
+    border-top-color: var(--accent-color);
+    border-radius: 50%;
+    animation: ${spin} 900ms linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 0s;
+    &::before { animation: none; }
+  }
+`;
+
+export const DiaHint = styled.span`
+  max-width: 36ch;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--text-color) 72%, transparent);
+  animation: ${appear} 200ms 4s backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 0s;
+  }
 `;
 
 export const TabGroupsContainer = styled.div`
