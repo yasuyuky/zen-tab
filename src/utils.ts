@@ -10,11 +10,13 @@ export async function loadSettings(): Promise<ZenTabSettings> {
       enableHistorySearch: defaultSettings.enableHistorySearch,
     }),
     browser.storage.local.get({
+      enableDia: defaultSettings.enableDia,
       backgroundImage: defaultSettings.backgroundImage,
     }),
   ]);
   return {
     ...syncResult,
     backgroundImage: localResult.backgroundImage,
+    enableDia: localResult.enableDia,
   } as ZenTabSettings;
 }

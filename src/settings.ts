@@ -6,6 +6,7 @@ export interface ZenTabSettings {
   showFavicon: boolean;
   themeMode: ThemeMode;
   enableHistorySearch: boolean;
+  enableDia: boolean;
 }
 
 export const defaultSettings: ZenTabSettings = {
@@ -14,4 +15,5 @@ export const defaultSettings: ZenTabSettings = {
   showFavicon: true,
   themeMode: "system",
   enableHistorySearch: false,
+  enableDia: false,
 };

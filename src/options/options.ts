@@ -8,6 +8,7 @@ class OptionsManager {
   private clearBackgroundButton: HTMLButtonElement;
   private showFaviconInput: HTMLInputElement;
   private enableHistorySearchInput: HTMLInputElement;
+  private enableDiaInput = document.getElementById("enableDia") as HTMLInputElement;
   private themeModeSelect: HTMLSelectElement;
   private backgroundImageData: string = "";
 
@@ -118,6 +119,7 @@ class OptionsManager {
     this.backgroundImageData = settings.backgroundImage;
     this.showFaviconInput.checked = settings.showFavicon;
     this.enableHistorySearchInput.checked = settings.enableHistorySearch;
+    this.enableDiaInput.checked = settings.enableDia;
     this.themeModeSelect.value = settings.themeMode;
   }
 
@@ -134,6 +136,13 @@ class OptionsManager {
   }
 
   private async saveSettings() {
+    const enableDia = this.enableDiaInput.checked;
+    if (enableDia && !await browser.permissions.request({ permissions: ["nativeMessaging"] })) {
+      this.enableDiaInput.checked = false;
+      this.showSaveConfirmation("Permission denied");
+      return;
+    }
+
     const syncSettings = {
       accentColor: this.accentColorInput.value,
       showFavicon: this.showFaviconInput.checked,
@@ -142,6 +151,7 @@ class OptionsManager {
     };
 
     const localSettings = {
+      enableDia,
       backgroundImage: this.backgroundImageData || "",
     };
 

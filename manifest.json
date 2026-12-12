@@ -5,6 +5,7 @@
   "description": "Zen Tab is a new tab page that helps you focus on what's important.",
   "minimum_chrome_version": "121",
   "permissions": ["tabs", "storage", "search", "history", "tabGroups"],
+  "optional_permissions": ["nativeMessaging"],
   "background": {
     "scripts": ["background.js"],
     "service_worker": "background.js"
