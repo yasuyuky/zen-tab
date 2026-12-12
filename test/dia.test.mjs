@@ -66,3 +66,32 @@ test("an unloaded tab without a URL remains selectable by ID", () => {
   assert.equal(tab.id, "empty");
   assert.equal(tab.title, "New Tab");
 });
+
+test("a failed group close restores only remaining tabs, keeping other closes hidden", async () => {
+  const group = Promise.withResolvers();
+  const other = Promise.withResolvers();
+  const before = [
+    "zen", ["zen", "a", "b", "c"], ["Zen", "A", "B", "C"],
+    ["", "", "", ""], [false, false, false, false],
+  ];
+  const after = [
+    "zen", ["zen", "b", "c"], ["Zen", "B", "C"], ["", "", ""], [false, false, false],
+  ];
+  let current = before;
+  const client = createDiaClient(async message => {
+    if (message.action === "list") return current;
+    return message.ids.length === 2 ? group.promise : other.promise;
+  });
+
+  await client.list();
+  const first = client.act("close", ["a", "b"]);
+  const second = client.act("close", ["c"]);
+  assert.deepEqual(await client.list(), []);
+  current = after;
+  group.reject(new Error("Partial close"));
+  await assert.rejects(first);
+  assert.deepEqual((await client.list()).map(tab => tab.id), ["b"]);
+  other.resolve(true);
+  await second;
+  assert.deepEqual((await client.list()).map(tab => tab.id), ["b"]);
+});
