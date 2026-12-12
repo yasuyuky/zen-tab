@@ -58,15 +58,14 @@ export const App: React.FC = () => {
 
   const runDiaAction = async (action: "focus" | "close", tabs: TabInfo[]) => {
     try {
-      await dia.act(action, tabs.map(tab => String(tab.id)));
-      if (action === "focus") {
-        window.close();
-        return;
-      }
+      const result = dia.act(action, tabs.map(tab => String(tab.id)));
+      if (action === "close") dispatch(updateTabs());
+      await result;
+      if (action === "focus") window.close();
     } catch {
+      dispatch(updateTabs());
       window.alert("Dia could not complete the action. Refreshing tabs.");
     }
-    dispatch(updateTabs());
   };
 
   const handleSelectTab = async (tab: TabInfo) => {
